@@ -4,13 +4,12 @@ package com.orangemc.bloodline.quests;
 import com.orangemc.bloodline.OrangeBloodline;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
-import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.potion.PotionEffect;
@@ -28,33 +27,41 @@ public final class GuardianAbilityManager implements Listener {
 
     private final Map<UUID, Long> cooldowns = new HashMap<>();
 
-    private static final long COOLDOWN_MS = 8000;
-    private static final double ATTACK_RANGE = 12.0;
-
     public GuardianAbilityManager(OrangeBloodline plugin) {
         this.plugin = plugin;
         this.guardianKey = new NamespacedKey(plugin, "guardian_type");
 
-        Bukkit.getScheduler().runTaskTimer(plugin, this::runGuardianAttacks, 20L, 20L);
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                this::runGuardianAttacks,
+                20L,
+                20L
+        );
     }
 
     private void runGuardianAttacks() {
-        long now = System.currentTimeMillis();
 
-        Iterator<Map.Entry<UUID, Long>> iterator = cooldowns.entrySet().iterator();
-
-        while (iterator.hasNext()) {
-            Map.Entry<UUID, Long> entry = iterator.next();
-
-            Entity entity = Bukkit.getEntity(entry.getKey());
-
-            if (entity == null || !entity.isValid() || entity.isDead()) {
-                iterator.remove();
-            }
+        if (!plugin.getConfig().getBoolean(
+                "guardians.attacks.enabled", true)) {
+            return;
         }
 
-        for (org.bukkit.World world : Bukkit.getWorlds()) {
+        long now = System.currentTimeMillis();
+
+        long cooldownMs = plugin.getConfig().getLong(
+                "guardians.attacks.cooldown-seconds", 8
+        ) * 1000L;
+
+        double range = plugin.getConfig().getDouble(
+                "guardians.attacks.range", 12.0
+        );
+
+        removeInvalidGuardians();
+
+        for (World world : Bukkit.getWorlds()) {
+
             for (Entity entity : world.getEntities()) {
+
                 if (!(entity instanceof LivingEntity guardian)) continue;
 
                 String guardianId = guardian.getPersistentDataContainer().get(
@@ -64,34 +71,54 @@ public final class GuardianAbilityManager implements Listener {
 
                 if (guardianId == null) continue;
 
-                long lastAttack = cooldowns.getOrDefault(guardian.getUniqueId(), 0L);
+                UUID guardianUUID = guardian.getUniqueId();
 
-                if (now - lastAttack < COOLDOWN_MS) continue;
+                long lastAttack = cooldowns.getOrDefault(
+                        guardianUUID, 0L
+                );
 
-                Player target = findTarget(guardian);
+                if (now - lastAttack < cooldownMs) continue;
+
+                Player target = findTarget(guardian, range);
 
                 if (target == null) continue;
 
-                cooldowns.put(guardian.getUniqueId(), now);
+                cooldowns.put(guardianUUID, now);
 
                 switch (guardianId.toUpperCase()) {
                     case "DRAGON" -> fireBurst(guardian);
                     case "SHADOW" -> shadowCurse(target);
                     case "THUNDER" -> thunderStrike(target);
+                    default -> cooldowns.remove(guardianUUID);
                 }
             }
         }
     }
 
-    private Player findTarget(LivingEntity guardian) {
+    private void removeInvalidGuardians() {
+
+        Iterator<UUID> iterator = cooldowns.keySet().iterator();
+
+        while (iterator.hasNext()) {
+
+            UUID uuid = iterator.next();
+            Entity entity = Bukkit.getEntity(uuid);
+
+            if (entity == null || !entity.isValid() || entity.isDead()) {
+                iterator.remove();
+            }
+        }
+    }
+
+    private Player findTarget(LivingEntity guardian, double range) {
+
         Player nearest = null;
-        double nearestDistance = ATTACK_RANGE * ATTACK_RANGE;
+        double nearestDistance = range * range;
 
         for (Entity nearby : guardian.getNearbyEntities(
-                ATTACK_RANGE,
-                ATTACK_RANGE,
-                ATTACK_RANGE
+                range, range, range
         )) {
+
             if (!(nearby instanceof Player player)) continue;
             if (player.isDead() || !player.isOnline()) continue;
 
@@ -108,15 +135,27 @@ public final class GuardianAbilityManager implements Listener {
     }
 
     private void fireBurst(LivingEntity guardian) {
+
+        float power = (float) plugin.getConfig().getDouble(
+                "guardians.attacks.dragon.explosion-power",
+                2.0
+        );
+
+        boolean breakBlocks = plugin.getConfig().getBoolean(
+                "guardians.attacks.dragon.break-blocks",
+                false
+        );
+
         guardian.getWorld().createExplosion(
                 guardian.getLocation(),
-                2.0F,
+                power,
                 true,
-                false,
+                breakBlocks,
                 guardian
         );
 
         for (Entity nearby : guardian.getNearbyEntities(5, 5, 5)) {
+
             if (nearby instanceof Player player) {
                 player.setFireTicks(60);
             }
@@ -124,40 +163,55 @@ public final class GuardianAbilityManager implements Listener {
     }
 
     private void shadowCurse(Player target) {
+
+        int darknessDuration = plugin.getConfig().getInt(
+                "guardians.attacks.shadow.darkness-duration",
+                100
+        );
+
+        int witherDuration = plugin.getConfig().getInt(
+                "guardians.attacks.shadow.wither-duration",
+                60
+        );
+
         target.addPotionEffect(new PotionEffect(
                 PotionEffectType.DARKNESS,
-                100,
+                darknessDuration,
                 0
         ));
 
         target.addPotionEffect(new PotionEffect(
                 PotionEffectType.WITHER,
-                60,
+                witherDuration,
                 0
         ));
 
-        target.sendMessage("§5The Shadow Guardian unleashed Shadow Curse!");
+        target.sendMessage(
+                "§5The Shadow Guardian unleashed Shadow Curse!"
+        );
     }
 
     private void thunderStrike(Player target) {
-        target.getWorld().strikeLightningEffect(target.getLocation());
-        target.damage(5.0);
 
-        target.sendMessage("§bThe Thunder Guardian unleashed Thunder Strike!");
+        double damage = plugin.getConfig().getDouble(
+                "guardians.attacks.thunder.damage",
+                5.0
+        );
+
+        target.getWorld().strikeLightningEffect(
+                target.getLocation()
+        );
+
+        target.damage(damage);
+
+        target.sendMessage(
+                "§bThe Thunder Guardian unleashed Thunder Strike!"
+        );
     }
 
     @EventHandler
     public void onGuardianDeath(EntityDeathEvent event) {
+
         cooldowns.remove(event.getEntity().getUniqueId());
-    }
-
-    @EventHandler
-    public void onGuardianDamaged(EntityDamageByEntityEvent event) {
-        Entity damager = event.getDamager();
-
-        if (damager instanceof Projectile projectile
-                && projectile.getShooter() instanceof Player) {
-            return;
-        }
     }
 }
