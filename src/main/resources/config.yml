@@ -1,0 +1,28 @@
+
+settings:
+  debug: false
+  language: en
+
+bloodline:
+  allow-switching: false
+  permanent-unlock: true
+  max-active-bloodlines: 1
+
+mastery:
+  max-level: 5
+  xp-per-level: 100
+
+abilities:
+  enabled: true
+  show-cooldown-messages: true
+  show-mana-messages: true
+
+combat:
+  pvp:
+    damage-multiplier: 0.65
+  pve:
+    damage-multiplier: 1.0
+
+storage:
+  type: sqlite
+  database: bloodlines.db
