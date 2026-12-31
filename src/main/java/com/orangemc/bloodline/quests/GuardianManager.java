@@ -99,6 +99,6 @@ public final class GuardianManager implements Listener {
 
         killer.sendMessage("§6You defeated the " + guardianId + " Guardian!");
 
-        plugin.getQuestManager().completeFinalChallenge(killer);
+        plugin.getQuestManager().completeFinalChallenge(killer, guardianId);
     }
 }
