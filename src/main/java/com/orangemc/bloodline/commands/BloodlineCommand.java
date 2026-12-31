@@ -78,22 +78,66 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
-        if (args.length != 4
-                || !args[1].equalsIgnoreCase("giveitem")) {
-            sender.sendMessage(
-                    "§cUsage: /bloodline admin giveitem <player> <item>"
-            );
+        if (args.length == 4
+                && args[1].equalsIgnoreCase("giveitem")) {
+            return giveQuestItem(sender, args[2], args[3]);
+        }
+
+        if (args.length == 3
+                && args[1].equalsIgnoreCase("spawnguardian")) {
+
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage(
+                        "§cOnly an in-game player can spawn a guardian."
+                );
+                return true;
+            }
+
+            String guardianId = args[2].toUpperCase();
+
+            if (!guardianId.equals("DRAGON")
+                    && !guardianId.equals("SHADOW")
+                    && !guardianId.equals("THUNDER")) {
+                sender.sendMessage(
+                        "§cValid guardians: dragon, shadow, thunder"
+                );
+                return true;
+            }
+
+            boolean spawned = plugin.getGuardianManager()
+                    .spawnGuardian(player, guardianId);
+
+            if (!spawned) {
+                sender.sendMessage("§cCould not spawn that guardian.");
+            }
+
             return true;
         }
 
-        Player target = Bukkit.getPlayerExact(args[2]);
+        sender.sendMessage("§cAdmin commands:");
+        sender.sendMessage(
+                "§e/bloodline admin giveitem <player> <item>"
+        );
+        sender.sendMessage(
+                "§e/bloodline admin spawnguardian <dragon|shadow|thunder>"
+        );
+
+        return true;
+    }
+
+    private boolean giveQuestItem(
+            CommandSender sender,
+            String playerName,
+            String itemName
+    ) {
+        Player target = Bukkit.getPlayerExact(playerName);
 
         if (target == null) {
             sender.sendMessage("§cThat player is not online.");
             return true;
         }
 
-        String itemId = switch (args[3].toLowerCase()) {
+        String itemId = switch (itemName.toLowerCase()) {
             case "dragon_heart" -> "DRAGON_HEART";
             case "shadow_fragment" -> "SHADOW_FRAGMENT";
             case "storm_core" -> "STORM_CORE";
@@ -107,7 +151,8 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
-        ItemStack item = plugin.getQuestItemManager().createItem(itemId);
+        ItemStack item = plugin.getQuestItemManager()
+                .createItem(itemId);
 
         if (item == null) {
             sender.sendMessage("§cCould not create that item.");
@@ -126,6 +171,7 @@ public final class BloodlineCommand implements CommandExecutor {
         );
 
         target.sendMessage("§6You received a special quest item!");
+
         return true;
     }
 
@@ -140,6 +186,9 @@ public final class BloodlineCommand implements CommandExecutor {
         if (sender.hasPermission("orangebloodline.admin")) {
             sender.sendMessage(
                     "§c/bloodline admin giveitem <player> <item>"
+            );
+            sender.sendMessage(
+                    "§c/bloodline admin spawnguardian <dragon|shadow|thunder>"
             );
         }
     }
