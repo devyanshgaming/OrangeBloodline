@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -38,7 +39,11 @@ public final class QuestManager implements Listener {
 
         quests = YamlConfiguration.loadConfiguration(questFile);
 
-        progressFile = new File(plugin.getDataFolder(), "quest-progress.yml");
+        progressFile = new File(
+                plugin.getDataFolder(),
+                "quest-progress.yml"
+        );
+
         progress = YamlConfiguration.loadConfiguration(progressFile);
     }
 
@@ -72,12 +77,15 @@ public final class QuestManager implements Listener {
     @EventHandler
     public void onMobKill(EntityDeathEvent event) {
         Player player = event.getEntity().getKiller();
+
         if (player == null) return;
 
         Map<?, ?> stage = getCurrentStage(player);
+
         if (stage == null) return;
 
-        if (!"KILL".equalsIgnoreCase(String.valueOf(stage.get("type")))) {
+        if (!"KILL".equalsIgnoreCase(
+                String.valueOf(stage.get("type")))) {
             return;
         }
 
@@ -93,88 +101,121 @@ public final class QuestManager implements Listener {
         if (!(event.getEntity() instanceof Player player)) return;
 
         Map<?, ?> stage = getCurrentStage(player);
+
         if (stage == null) return;
 
         String type = String.valueOf(stage.get("type"));
 
+        if (!"COLLECT".equalsIgnoreCase(type)
+                && !"SPECIAL_ITEM".equalsIgnoreCase(type)) {
+            return;
+        }
+
+        String requiredMaterial = String.valueOf(stage.get("material"));
+
         String requiredItem = String.valueOf(
-                stage.containsKey("item-id") ? stage.get("item-id") : ""
+                stage.containsKey("item-id")
+                        ? stage.get("item-id")
+                        : ""
         );
+
+        if ("COLLECT".equalsIgnoreCase(type)) {
+            if (!event.getItem().getItemStack().getType().name()
+                    .equalsIgnoreCase(requiredMaterial)) {
+                return;
+            }
+        }
 
         if ("SPECIAL_ITEM".equalsIgnoreCase(type)) {
             if (!(plugin instanceof OrangeBloodline main)) return;
 
-            boolean correctItem = main.getQuestItemManager().isQuestItem(
+            if (!main.getQuestItemManager().isQuestItem(
                     event.getItem().getItemStack(),
                     requiredItem
-            );
-
-            if (!correctItem) return;
-
-            plugin.getServer().getScheduler().runTask(plugin, () -> {
-                if (!player.isOnline()) return;
-
-                for (org.bukkit.inventory.ItemStack item :
-                        player.getInventory().getContents()) {
-
-                    if (main.getQuestItemManager().isQuestItem(
-                            item, requiredItem)) {
-                        addProgress(player, 1);
-                        return;
-                    }
-                }
-            });
-
-            return;
+            )) {
+                return;
+            }
         }
 
-        if (!"COLLECT".equalsIgnoreCase(type)) return;
-
-        String requiredMaterial = String.valueOf(stage.get("material"));
-
-        if (!event.getItem().getItemStack().getType().name()
-                .equalsIgnoreCase(requiredMaterial)) {
-            return;
-        }
-
-        int pickedAmount = event.getItem().getItemStack().getAmount();
+        int before = countQuestItems(
+                player,
+                type,
+                requiredMaterial,
+                requiredItem
+        );
 
         plugin.getServer().getScheduler().runTask(plugin, () -> {
             if (!player.isOnline()) return;
 
-            // Only count items that actually entered the inventory.
-            int amount = 0;
+            int after = countQuestItems(
+                    player,
+                    type,
+                    requiredMaterial,
+                    requiredItem
+            );
 
-            for (org.bukkit.inventory.ItemStack item :
-                    player.getInventory().getContents()) {
-                if (item != null
-                        && item.getType().name().equalsIgnoreCase(requiredMaterial)) {
-                    amount += item.getAmount();
-                }
-            }
+            int pickedUp = Math.max(0, after - before);
 
-            if (amount > 0 && pickedAmount > 0) {
-                addProgress(player, pickedAmount);
+            if (pickedUp > 0) {
+                addProgress(player, pickedUp);
             }
         });
     }
 
+    private int countQuestItems(
+            Player player,
+            String type,
+            String material,
+            String itemId
+    ) {
+        int total = 0;
+
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (item == null) continue;
+
+            if ("COLLECT".equalsIgnoreCase(type)) {
+                if (item.getType().name().equalsIgnoreCase(material)) {
+                    total += item.getAmount();
+                }
+            } else if ("SPECIAL_ITEM".equalsIgnoreCase(type)) {
+                if (plugin instanceof OrangeBloodline main
+                        && main.getQuestItemManager().isQuestItem(
+                                item,
+                                itemId
+                        )) {
+                    total += item.getAmount();
+                }
+            }
+        }
+
+        return total;
+    }
+
     private Map<?, ?> getCurrentStage(Player player) {
         String questId = getActiveQuest(player);
+
         if (questId == null) return null;
 
-        List<?> stages = quests.getMapList("quests." + questId + ".stages");
+        List<?> stages = quests.getMapList(
+                "quests." + questId + ".stages"
+        );
 
-        int index = progress.getInt(playerPath(player) + ".stage", 0);
+        int index = progress.getInt(
+                playerPath(player) + ".stage",
+                0
+        );
 
         if (index < 0 || index >= stages.size()) return null;
 
         Object stage = stages.get(index);
+
         return stage instanceof Map<?, ?> map ? map : null;
     }
 
     private String getActiveQuest(Player player) {
-        return progress.getString(playerPath(player) + ".active-quest");
+        return progress.getString(
+                playerPath(player) + ".active-quest"
+        );
     }
 
     private String playerPath(Player player) {
@@ -182,7 +223,10 @@ public final class QuestManager implements Listener {
     }
 
     private void addProgress(Player player, int amount) {
+        if (amount <= 0) return;
+
         Map<?, ?> stage = getCurrentStage(player);
+
         if (stage == null) return;
 
         String path = playerPath(player);
@@ -190,26 +234,40 @@ public final class QuestManager implements Listener {
         int current = progress.getInt(path + ".amount", 0);
 
         int target;
+
         try {
-            target = Integer.parseInt(String.valueOf(stage.get("amount")));
+            target = Integer.parseInt(
+                    String.valueOf(stage.get("amount"))
+            );
         } catch (NumberFormatException exception) {
             return;
         }
 
         current = Math.min(current + amount, target);
+
         progress.set(path + ".amount", current);
 
-        player.sendMessage("§eQuest Progress: §a" + current + "§7/§a" + target);
+        player.sendMessage(
+                "§eQuest Progress: §a"
+                        + current
+                        + "§7/§a"
+                        + target
+        );
 
         if (current >= target) {
-            progress.set(path + ".stage",
-                    progress.getInt(path + ".stage", 0) + 1);
+            progress.set(
+                    path + ".stage",
+                    progress.getInt(path + ".stage", 0) + 1
+            );
+
             progress.set(path + ".amount", 0);
 
             player.sendMessage("§aQuest stage completed!");
 
             if (getCurrentStage(player) == null) {
-                player.sendMessage("§6All configured stages completed.");
+                player.sendMessage(
+                        "§6All configured stages completed."
+                );
             } else {
                 sendCurrentStage(player);
             }
@@ -226,7 +284,9 @@ public final class QuestManager implements Listener {
             return;
         }
 
-        player.sendMessage("§6Current Objective: §e" + stage.get("description"));
+        player.sendMessage(
+                "§6Current Objective: §e" + stage.get("description")
+        );
     }
 
     public void showProgress(Player player) {
@@ -240,51 +300,83 @@ public final class QuestManager implements Listener {
         Map<?, ?> stage = getCurrentStage(player);
 
         if (stage == null) {
-            player.sendMessage("§aAll configured quest stages completed.");
+            player.sendMessage(
+                    "§aAll configured quest stages completed."
+            );
             return;
         }
 
         player.sendMessage("§6Quest: §e" + questId);
-        player.sendMessage("§6Objective: §e" + stage.get("description"));
+
+        player.sendMessage(
+                "§6Objective: §e" + stage.get("description")
+        );
 
         if ("FINAL_CHALLENGE".equalsIgnoreCase(
                 String.valueOf(stage.get("type")))) {
-            player.sendMessage("§6Defeat the matching guardian to finish!");
+            player.sendMessage(
+                    "§6Defeat the matching guardian to finish!"
+            );
             return;
         }
 
-        int current = progress.getInt(playerPath(player) + ".amount", 0);
-        int target = Integer.parseInt(String.valueOf(stage.get("amount")));
+        int current = progress.getInt(
+                playerPath(player) + ".amount",
+                0
+        );
 
-        player.sendMessage("§6Progress: §a" + current + "/" + target);
+        int target = Integer.parseInt(
+                String.valueOf(stage.get("amount"))
+        );
+
+        player.sendMessage(
+                "§6Progress: §a" + current + "/" + target
+        );
     }
 
-    public boolean isOnFinalChallenge(Player player, String guardianId) {
+    public boolean isOnFinalChallenge(
+            Player player,
+            String guardianId
+    ) {
         String activeQuest = getActiveQuest(player);
 
-        if (activeQuest == null || guardianId == null) return false;
+        if (activeQuest == null || guardianId == null) {
+            return false;
+        }
 
-        if (!activeQuest.equalsIgnoreCase(guardianId)) return false;
+        if (!activeQuest.equalsIgnoreCase(guardianId)) {
+            return false;
+        }
 
         Map<?, ?> stage = getCurrentStage(player);
 
         return stage != null
                 && "FINAL_CHALLENGE".equalsIgnoreCase(
-                        String.valueOf(stage.get("type")));
+                        String.valueOf(stage.get("type"))
+                );
     }
 
-    public boolean completeFinalChallenge(Player player, String guardianId) {
+    public boolean completeFinalChallenge(
+            Player player,
+            String guardianId
+    ) {
         if (!isOnFinalChallenge(player, guardianId)) {
-            player.sendMessage("§cThis guardian does not match your active final challenge.");
+            player.sendMessage(
+                    "§cThis guardian does not match your active final challenge."
+            );
             return false;
         }
 
         String bloodline = guardianId.toUpperCase(Locale.ROOT);
 
-        if (!(plugin instanceof OrangeBloodline main)) return false;
+        if (!(plugin instanceof OrangeBloodline main)) {
+            return false;
+        }
 
         if (!main.getBloodlineManager().unlock(player, bloodline)) {
-            player.sendMessage("§cCould not unlock this bloodline.");
+            player.sendMessage(
+                    "§cCould not unlock this bloodline."
+            );
             return false;
         }
 
@@ -296,7 +388,10 @@ public final class QuestManager implements Listener {
 
         save();
 
-        player.sendMessage("§6Your " + bloodline + " bloodline has been unlocked!");
+        player.sendMessage(
+                "§6Your " + bloodline + " bloodline has been unlocked!"
+        );
+
         return true;
     }
 
@@ -305,7 +400,9 @@ public final class QuestManager implements Listener {
             progress.save(progressFile);
         } catch (IOException exception) {
             plugin.getLogger().severe(
-                    "Failed to save quest progress: " + exception.getMessage());
+                    "Failed to save quest progress: "
+                            + exception.getMessage()
+            );
         }
     }
 }
