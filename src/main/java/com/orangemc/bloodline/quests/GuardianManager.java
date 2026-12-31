@@ -1,3 +1,4 @@
+
 package com.orangemc.bloodline.quests;
 
 import com.orangemc.bloodline.OrangeBloodline;
@@ -17,12 +18,11 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
-import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
-import java.util.Map;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 public final class GuardianManager implements Listener {
@@ -38,36 +38,51 @@ public final class GuardianManager implements Listener {
     }
 
     public boolean spawnGuardian(Player player, String questId) {
+
         if (player == null || questId == null) return false;
 
         String id = questId.toUpperCase(Locale.ROOT);
 
         EntityType entityType;
         String guardianName;
+        double bossHealth;
 
         switch (id) {
             case "DRAGON" -> {
                 entityType = EntityType.BLAZE;
                 guardianName = "§6Dragon Guardian";
+                bossHealth = 200.0;
             }
             case "SHADOW" -> {
                 entityType = EntityType.WITHER_SKELETON;
                 guardianName = "§5Shadow Guardian";
+                bossHealth = 160.0;
             }
             case "THUNDER" -> {
                 entityType = EntityType.ELDER_GUARDIAN;
                 guardianName = "§bThunder Guardian";
+                bossHealth = 180.0;
             }
             default -> {
                 return false;
             }
         }
 
-        Location location = player.getLocation();
-        Entity entity = player.getWorld().spawnEntity(location, entityType);
+        Location spawnLocation = findSafeSpawnLocation(player);
+
+        if (spawnLocation == null) {
+            player.sendMessage("§cNo safe location found nearby. Move to an open area.");
+            return false;
+        }
+
+        Entity entity = player.getWorld().spawnEntity(
+                spawnLocation,
+                entityType
+        );
 
         entity.setCustomName(guardianName);
         entity.setCustomNameVisible(true);
+
         entity.getPersistentDataContainer().set(
                 guardianKey,
                 PersistentDataType.STRING,
@@ -75,18 +90,14 @@ public final class GuardianManager implements Listener {
         );
 
         if (entity instanceof Mob mob) {
+
             mob.setRemoveWhenFarAway(false);
 
-            AttributeInstance maxHealth = mob.getAttribute(Attribute.MAX_HEALTH);
+            AttributeInstance maxHealth = mob.getAttribute(
+                    Attribute.MAX_HEALTH
+            );
 
             if (maxHealth != null) {
-                double bossHealth = switch (id) {
-                    case "DRAGON" -> 200.0;
-                    case "SHADOW" -> 160.0;
-                    case "THUNDER" -> 180.0;
-                    default -> 100.0;
-                };
-
                 maxHealth.setBaseValue(bossHealth);
                 mob.setHealth(bossHealth);
             }
@@ -96,13 +107,63 @@ public final class GuardianManager implements Listener {
             createBossBar(livingEntity, id);
         }
 
-        player.sendMessage("§aYou have summoned the " + guardianName + "§a!");
-        plugin.getLogger().info(player.getName() + " summoned the " + id + " guardian.");
+        player.sendMessage("§aSummoned " + guardianName + "§a!");
+        plugin.getLogger().info(
+                player.getName() + " summoned the " + id + " guardian."
+        );
 
         return true;
     }
 
+    private Location findSafeSpawnLocation(Player player) {
+
+        Location base = player.getLocation();
+
+        for (int radius = 3; radius <= 8; radius++) {
+
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+
+                    if (Math.abs(x) != radius && Math.abs(z) != radius) {
+                        continue;
+                    }
+
+                    Location candidate = base.clone().add(x, 0, z);
+
+                    int highestY = candidate.getWorld()
+                            .getHighestBlockYAt(candidate);
+
+                    candidate.setY(highestY + 1);
+                    candidate.setYaw(base.getYaw());
+                    candidate.setPitch(0);
+
+                    if (!candidate.getBlock().isPassable()) continue;
+                    if (!candidate.clone().add(0, 1, 0).getBlock().isPassable()) continue;
+                    if (!candidate.clone().subtract(0, 1, 0).getBlock().getType().isSolid()) continue;
+
+                    boolean occupied = false;
+
+                    for (Entity nearby : candidate.getWorld()
+                            .getNearbyEntities(candidate, 2, 2, 2)) {
+
+                        if (nearby instanceof LivingEntity) {
+                            occupied = true;
+                            break;
+                        }
+                    }
+
+                    if (!occupied) {
+                        return candidate;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
     private void createBossBar(LivingEntity entity, String id) {
+
         String title = switch (id) {
             case "DRAGON" -> "§6Dragon Guardian";
             case "SHADOW" -> "§5Shadow Guardian";
@@ -125,28 +186,21 @@ public final class GuardianManager implements Listener {
 
         bossBar.setVisible(true);
         bossBars.put(entity.getUniqueId(), bossBar);
+
         updateBossBar(entity, bossBar);
     }
 
-    @EventHandler
-    public void onGuardianDamage(EntityDamageEvent event) {
-        Entity entity = event.getEntity();
+    private void updateBossBar(
+            LivingEntity entity,
+            BossBar bossBar
+    ) {
 
-        if (!(entity instanceof LivingEntity livingEntity)) return;
+        AttributeInstance attribute = entity.getAttribute(
+                Attribute.MAX_HEALTH
+        );
 
-        BossBar bossBar = bossBars.get(entity.getUniqueId());
-
-        if (bossBar == null) return;
-
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!livingEntity.isValid() || livingEntity.isDead()) return;
-            updateBossBar(livingEntity, bossBar);
-        });
-    }
-
-    private void updateBossBar(LivingEntity entity, BossBar bossBar) {
-        double maxHealth = entity.getAttribute(Attribute.MAX_HEALTH) != null
-                ? entity.getAttribute(Attribute.MAX_HEALTH).getValue()
+        double maxHealth = attribute != null
+                ? attribute.getValue()
                 : entity.getHealth();
 
         double progress = Math.max(
@@ -157,9 +211,13 @@ public final class GuardianManager implements Listener {
         bossBar.setProgress(progress);
 
         for (Player player : Bukkit.getOnlinePlayers()) {
+
             if (player.getWorld().equals(entity.getWorld())
-                    && player.getLocation().distanceSquared(entity.getLocation()) <= 64 * 64) {
+                    && player.getLocation().distanceSquared(
+                    entity.getLocation()) <= 64 * 64) {
+
                 bossBar.addPlayer(player);
+
             } else {
                 bossBar.removePlayer(player);
             }
@@ -168,6 +226,7 @@ public final class GuardianManager implements Listener {
 
     @EventHandler
     public void onGuardianDeath(EntityDeathEvent event) {
+
         Entity entity = event.getEntity();
 
         String guardianId = entity.getPersistentDataContainer().get(
@@ -187,8 +246,13 @@ public final class GuardianManager implements Listener {
 
         if (killer == null) return;
 
-        if (!plugin.getQuestManager().isOnFinalChallenge(killer, guardianId)) {
-            killer.sendMessage("§cYou must complete the matching quest before defeating this guardian.");
+        if (!plugin.getQuestManager().isOnFinalChallenge(
+                killer,
+                guardianId
+        )) {
+            killer.sendMessage(
+                    "§cYou must complete the matching quest before defeating this guardian."
+            );
             return;
         }
 
@@ -196,7 +260,9 @@ public final class GuardianManager implements Listener {
                 .completeFinalChallenge(killer, guardianId);
 
         if (completed) {
-            killer.sendMessage("§6You defeated the " + guardianId + " Guardian!");
+            killer.sendMessage(
+                    "§6You defeated the " + guardianId + " Guardian!"
+            );
         }
     }
 }
