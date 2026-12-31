@@ -25,6 +25,7 @@ public final class BloodlineCommand implements CommandExecutor {
             String label,
             String[] args
     ) {
+
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sendHelp(sender);
             return true;
@@ -39,7 +40,31 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
+        if (args[0].equalsIgnoreCase("abandon")) {
+
+            if (args.length == 1) {
+                player.sendMessage("§cAre you sure you want to abandon your quest?");
+                player.sendMessage(
+                        "§eType §6/bloodline abandon confirm §eto continue."
+                );
+                return true;
+            }
+
+            if (args.length == 2
+                    && args[1].equalsIgnoreCase("confirm")) {
+
+                plugin.getQuestManager().abandonQuest(player);
+                return true;
+            }
+
+            player.sendMessage(
+                    "§cUsage: /bloodline abandon [confirm]"
+            );
+            return true;
+        }
+
         if (args[0].equalsIgnoreCase("quest")) {
+
             if (args.length < 2) {
                 player.sendMessage(
                         "§cUsage: /bloodline quest <dragon|shadow|thunder|progress>"
@@ -57,6 +82,7 @@ public final class BloodlineCommand implements CommandExecutor {
             if (!questId.equals("dragon")
                     && !questId.equals("shadow")
                     && !questId.equals("thunder")) {
+
                 player.sendMessage("§cUnknown quest!");
                 return true;
             }
@@ -68,11 +94,18 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
-        player.sendMessage("§cUnknown command. Use /bloodline help");
+        player.sendMessage(
+                "§cUnknown command. Use /bloodline help"
+        );
+
         return true;
     }
 
-    private boolean handleAdmin(CommandSender sender, String[] args) {
+    private boolean handleAdmin(
+            CommandSender sender,
+            String[] args
+    ) {
+
         if (!sender.hasPermission("orangebloodline.admin")) {
             sender.sendMessage("§cYou don't have permission.");
             return true;
@@ -98,6 +131,7 @@ public final class BloodlineCommand implements CommandExecutor {
             if (!guardianId.equals("DRAGON")
                     && !guardianId.equals("SHADOW")
                     && !guardianId.equals("THUNDER")) {
+
                 sender.sendMessage(
                         "§cValid guardians: dragon, shadow, thunder"
                 );
@@ -108,7 +142,9 @@ public final class BloodlineCommand implements CommandExecutor {
                     .spawnGuardian(player, guardianId);
 
             if (!spawned) {
-                sender.sendMessage("§cCould not spawn that guardian.");
+                sender.sendMessage(
+                        "§cCould not spawn that guardian."
+                );
             }
 
             return true;
@@ -130,6 +166,7 @@ public final class BloodlineCommand implements CommandExecutor {
             String playerName,
             String itemName
     ) {
+
         Player target = Bukkit.getPlayerExact(playerName);
 
         if (target == null) {
@@ -155,14 +192,17 @@ public final class BloodlineCommand implements CommandExecutor {
                 .createItem(itemId);
 
         if (item == null) {
-            sender.sendMessage("§cCould not create that item.");
+            sender.sendMessage(
+                    "§cCould not create that item."
+            );
             return true;
         }
 
         target.getInventory().addItem(item).values()
                 .forEach(remaining ->
                         target.getWorld().dropItemNaturally(
-                                target.getLocation(), remaining
+                                target.getLocation(),
+                                remaining
                         )
                 );
 
@@ -170,23 +210,33 @@ public final class BloodlineCommand implements CommandExecutor {
                 "§aGave " + itemId + " to " + target.getName() + "."
         );
 
-        target.sendMessage("§6You received a special quest item!");
+        target.sendMessage(
+                "§6You received a special quest item!"
+        );
 
         return true;
     }
 
     private void sendHelp(CommandSender sender) {
-        sender.sendMessage(ChatColor.GOLD + "===== OrangeBloodline =====");
+
+        sender.sendMessage(
+                ChatColor.GOLD + "===== OrangeBloodline ====="
+        );
+
         sender.sendMessage("§e/bloodline quest dragon");
         sender.sendMessage("§e/bloodline quest shadow");
         sender.sendMessage("§e/bloodline quest thunder");
         sender.sendMessage("§e/bloodline quest progress");
+        sender.sendMessage("§e/bloodline abandon");
+        sender.sendMessage("§e/bloodline abandon confirm");
         sender.sendMessage("§e/bloodline help");
 
         if (sender.hasPermission("orangebloodline.admin")) {
+
             sender.sendMessage(
                     "§c/bloodline admin giveitem <player> <item>"
             );
+
             sender.sendMessage(
                     "§c/bloodline admin spawnguardian <dragon|shadow|thunder>"
             );
