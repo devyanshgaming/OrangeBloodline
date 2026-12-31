@@ -402,7 +402,8 @@ public final class GuardianManager implements Listener {
             bossBar.removeAll();
         }
 
-        Player killer = entity.getKiller();
+        LivingEntity guardian = event.getEntity();
+        Player killer = guardian.getKiller();
 
         if (killer == null) return;
 
