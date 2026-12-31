@@ -28,51 +28,66 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
-        if (args.length == 0) {
-            player.sendMessage(ChatColor.GOLD + "=== OrangeBloodline ===");
-            player.sendMessage(ChatColor.YELLOW + "/bloodline quest <dragon|shadow|thunder>");
-            player.sendMessage(ChatColor.YELLOW + "/bloodline help");
+        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
+            sendHelp(player);
             return true;
         }
 
-        if (args[0].equalsIgnoreCase("help")) {
-            player.sendMessage(ChatColor.GOLD + "=== Bloodline Help ===");
-            player.sendMessage(ChatColor.YELLOW + "/bloodline quest <name>");
-            return true;
-        }
+        switch (args[0].toLowerCase()) {
 
-        if (args[0].equalsIgnoreCase("quest")) {
+            case "quest" -> {
+                if (args.length < 2) {
+                    player.sendMessage(
+                            ChatColor.RED
+                            + "Usage: /bloodline quest <dragon|shadow|thunder|progress>"
+                    );
+                    return true;
+                }
 
-            if (args.length < 2) {
+                if (args[1].equalsIgnoreCase("progress")) {
+                    plugin.getQuestManager().showProgress(player);
+                    return true;
+                }
+
+                String questId = args[1].toLowerCase();
+
+                if (!questId.equals("dragon")
+                        && !questId.equals("shadow")
+                        && !questId.equals("thunder")) {
+                    player.sendMessage(ChatColor.RED + "Unknown quest!");
+                    return true;
+                }
+
+                boolean started = plugin.getQuestManager()
+                        .startQuest(player, questId);
+
+                if (!started) {
+                    player.sendMessage(
+                            ChatColor.RED + "Could not start that quest."
+                    );
+                }
+                return true;
+            }
+
+            default -> {
                 player.sendMessage(
                         ChatColor.RED
-                        + "Usage: /bloodline quest <dragon|shadow|thunder>"
+                        + "Unknown command. Use /bloodline help"
                 );
                 return true;
             }
-
-            String questId = args[1].toLowerCase();
-
-            if (!questId.equals("dragon")
-                    && !questId.equals("shadow")
-                    && !questId.equals("thunder")) {
-                player.sendMessage(ChatColor.RED + "Unknown quest!");
-                return true;
-            }
-
-            boolean started = plugin.getQuestManager()
-                    .startQuest(player, questId);
-
-            if (!started) {
-                player.sendMessage(
-                        ChatColor.RED + "Could not start that quest."
-                );
-            }
-
-            return true;
         }
+    }
 
-        player.sendMessage(ChatColor.RED + "Unknown command. Use /bloodline help");
-        return true;
+    private void sendHelp(Player player) {
+        player.sendMessage(ChatColor.GOLD + "===== OrangeBloodline =====");
+        player.sendMessage(ChatColor.YELLOW
+                + "/bloodline quest dragon");
+        player.sendMessage(ChatColor.YELLOW
+                + "/bloodline quest shadow");
+        player.sendMessage(ChatColor.YELLOW
+                + "/bloodline quest thunder");
+        player.sendMessage(ChatColor.YELLOW
+                + "/bloodline quest progress");
     }
 }
