@@ -28,6 +28,8 @@ import java.util.UUID;
 
 public final class GuardianManager implements Listener {
 
+    private static final int MAX_ACTIVE_GUARDIANS = 3;
+
     private final OrangeBloodline plugin;
     private final NamespacedKey guardianKey;
 
@@ -67,6 +69,37 @@ public final class GuardianManager implements Listener {
             default -> {
                 return false;
             }
+        }
+
+        int activeCount = 0;
+
+        for (org.bukkit.World world : Bukkit.getWorlds()) {
+            for (Entity entity : world.getEntities()) {
+
+                String existingId = entity.getPersistentDataContainer().get(
+                        guardianKey,
+                        PersistentDataType.STRING
+                );
+
+                if (existingId == null) continue;
+
+                activeCount++;
+
+                if (existingId.equalsIgnoreCase(id)) {
+                    player.sendMessage(
+                            "§cA " + id + " Guardian is already active!"
+                    );
+                    return false;
+                }
+            }
+        }
+
+        if (activeCount >= MAX_ACTIVE_GUARDIANS) {
+            player.sendMessage(
+                    "§cThe server already has the maximum of "
+                            + MAX_ACTIVE_GUARDIANS + " active Guardians!"
+            );
+            return false;
         }
 
         Location spawnLocation = findSafeSpawnLocation(player);
@@ -160,9 +193,7 @@ public final class GuardianManager implements Listener {
                         }
                     }
 
-                    if (!occupied) {
-                        return candidate;
-                    }
+                    if (!occupied) return candidate;
                 }
             }
         }
@@ -193,7 +224,6 @@ public final class GuardianManager implements Listener {
         );
 
         bossBar.setVisible(true);
-
         bossBars.put(entity.getUniqueId(), bossBar);
 
         updateBossBar(entity, bossBar);
@@ -224,9 +254,7 @@ public final class GuardianManager implements Listener {
             if (player.getWorld().equals(entity.getWorld())
                     && player.getLocation().distanceSquared(
                     entity.getLocation()) <= 64 * 64) {
-
                 bossBar.addPlayer(player);
-
             } else {
                 bossBar.removePlayer(player);
             }
@@ -237,17 +265,13 @@ public final class GuardianManager implements Listener {
     public void onGuardianDamage(EntityDamageEvent event) {
 
         Entity entity = event.getEntity();
-
         BossBar bossBar = bossBars.get(entity.getUniqueId());
 
         if (bossBar == null) return;
-
         if (!(entity instanceof LivingEntity livingEntity)) return;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
-
             if (!livingEntity.isValid() || livingEntity.isDead()) return;
-
             updateBossBar(livingEntity, bossBar);
         });
     }
@@ -266,17 +290,14 @@ public final class GuardianManager implements Listener {
 
         BossBar bossBar = bossBars.remove(entity.getUniqueId());
 
-        if (bossBar != null) {
-            bossBar.removeAll();
-        }
+        if (bossBar != null) bossBar.removeAll();
 
         Player killer = entity.getKiller();
 
         if (killer == null) return;
 
         if (!plugin.getQuestManager().isOnFinalChallenge(
-                killer,
-                guardianId
+                killer, guardianId
         )) {
             killer.sendMessage(
                     "§cYou must complete the matching quest before defeating this guardian."
