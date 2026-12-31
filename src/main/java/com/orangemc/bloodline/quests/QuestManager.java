@@ -31,7 +31,10 @@ public final class QuestManager implements Listener {
             plugin.getDataFolder().mkdirs();
         }
 
-        File questFile = new File(plugin.getDataFolder(), "quests.yml");
+        File questFile = new File(
+                plugin.getDataFolder(),
+                "quests.yml"
+        );
 
         if (!questFile.exists()) {
             plugin.saveResource("quests.yml", false);
@@ -48,10 +51,19 @@ public final class QuestManager implements Listener {
     }
 
     public boolean startQuest(Player player, String questId) {
+
         questId = questId.toLowerCase(Locale.ROOT);
 
         if (!quests.isConfigurationSection("quests." + questId)) {
             player.sendMessage("§cUnknown quest.");
+            return false;
+        }
+
+        if (plugin instanceof OrangeBloodline main
+                && main.getBloodlineManager().hasBloodline(player)) {
+            player.sendMessage(
+                    "§cYou already have a permanent bloodline!"
+            );
             return false;
         }
 
@@ -76,6 +88,7 @@ public final class QuestManager implements Listener {
 
     @EventHandler
     public void onMobKill(EntityDeathEvent event) {
+
         Player player = event.getEntity().getKiller();
 
         if (player == null) return;
@@ -98,6 +111,7 @@ public final class QuestManager implements Listener {
 
     @EventHandler
     public void onItemPickup(EntityPickupItemEvent event) {
+
         if (!(event.getEntity() instanceof Player player)) return;
 
         Map<?, ?> stage = getCurrentStage(player);
@@ -120,6 +134,7 @@ public final class QuestManager implements Listener {
         );
 
         if ("COLLECT".equalsIgnoreCase(type)) {
+
             if (!event.getItem().getItemStack().getType().name()
                     .equalsIgnoreCase(requiredMaterial)) {
                 return;
@@ -127,6 +142,7 @@ public final class QuestManager implements Listener {
         }
 
         if ("SPECIAL_ITEM".equalsIgnoreCase(type)) {
+
             if (!(plugin instanceof OrangeBloodline main)) return;
 
             if (!main.getQuestItemManager().isQuestItem(
@@ -145,6 +161,7 @@ public final class QuestManager implements Listener {
         );
 
         plugin.getServer().getScheduler().runTask(plugin, () -> {
+
             if (!player.isOnline()) return;
 
             int after = countQuestItems(
@@ -168,16 +185,21 @@ public final class QuestManager implements Listener {
             String material,
             String itemId
     ) {
+
         int total = 0;
 
         for (ItemStack item : player.getInventory().getContents()) {
+
             if (item == null) continue;
 
             if ("COLLECT".equalsIgnoreCase(type)) {
+
                 if (item.getType().name().equalsIgnoreCase(material)) {
                     total += item.getAmount();
                 }
+
             } else if ("SPECIAL_ITEM".equalsIgnoreCase(type)) {
+
                 if (plugin instanceof OrangeBloodline main
                         && main.getQuestItemManager().isQuestItem(
                                 item,
@@ -192,6 +214,7 @@ public final class QuestManager implements Listener {
     }
 
     private Map<?, ?> getCurrentStage(Player player) {
+
         String questId = getActiveQuest(player);
 
         if (questId == null) return null;
@@ -213,16 +236,19 @@ public final class QuestManager implements Listener {
     }
 
     private String getActiveQuest(Player player) {
+
         return progress.getString(
                 playerPath(player) + ".active-quest"
         );
     }
 
     private String playerPath(Player player) {
+
         return "players." + player.getUniqueId();
     }
 
     private void addProgress(Player player, int amount) {
+
         if (amount <= 0) return;
 
         Map<?, ?> stage = getCurrentStage(player);
@@ -255,6 +281,7 @@ public final class QuestManager implements Listener {
         );
 
         if (current >= target) {
+
             progress.set(
                     path + ".stage",
                     progress.getInt(path + ".stage", 0) + 1
@@ -265,9 +292,11 @@ public final class QuestManager implements Listener {
             player.sendMessage("§aQuest stage completed!");
 
             if (getCurrentStage(player) == null) {
+
                 player.sendMessage(
-                        "§6All configured stages completed."
+                        "§6All configured quest stages completed."
                 );
+
             } else {
                 sendCurrentStage(player);
             }
@@ -277,6 +306,7 @@ public final class QuestManager implements Listener {
     }
 
     public void sendCurrentStage(Player player) {
+
         Map<?, ?> stage = getCurrentStage(player);
 
         if (stage == null) {
@@ -290,6 +320,7 @@ public final class QuestManager implements Listener {
     }
 
     public void showProgress(Player player) {
+
         String questId = getActiveQuest(player);
 
         if (questId == null) {
@@ -314,9 +345,11 @@ public final class QuestManager implements Listener {
 
         if ("FINAL_CHALLENGE".equalsIgnoreCase(
                 String.valueOf(stage.get("type")))) {
+
             player.sendMessage(
-                    "§6Defeat the matching guardian to finish!"
+                    "§6Defeat the matching Guardian to finish!"
             );
+
             return;
         }
 
@@ -325,9 +358,15 @@ public final class QuestManager implements Listener {
                 0
         );
 
-        int target = Integer.parseInt(
-                String.valueOf(stage.get("amount"))
-        );
+        int target;
+
+        try {
+            target = Integer.parseInt(
+                    String.valueOf(stage.get("amount"))
+            );
+        } catch (NumberFormatException exception) {
+            return;
+        }
 
         player.sendMessage(
                 "§6Progress: §a" + current + "/" + target
@@ -338,6 +377,7 @@ public final class QuestManager implements Listener {
             Player player,
             String guardianId
     ) {
+
         String activeQuest = getActiveQuest(player);
 
         if (activeQuest == null || guardianId == null) {
@@ -360,24 +400,67 @@ public final class QuestManager implements Listener {
             Player player,
             String guardianId
     ) {
+
         if (!isOnFinalChallenge(player, guardianId)) {
+
             player.sendMessage(
-                    "§cThis guardian does not match your active final challenge."
+                    "§cThis Guardian does not match your active final challenge."
             );
+
             return false;
         }
 
-        String bloodline = guardianId.toUpperCase(Locale.ROOT);
+        String activeQuest = getActiveQuest(player);
+
+        if (activeQuest == null) return false;
+
+        String rewardPath = "quests." + activeQuest + ".reward";
+
+        String rewardBloodline = quests.getString(
+                rewardPath + ".bloodline"
+        );
+
+        if (rewardBloodline == null
+                || !rewardBloodline.equalsIgnoreCase(guardianId)) {
+
+            player.sendMessage(
+                    "§cInvalid bloodline reward configuration."
+            );
+
+            plugin.getLogger().severe(
+                    "Invalid bloodline reward for quest: " + activeQuest
+            );
+
+            return false;
+        }
+
+        int masteryXP = Math.max(
+                0,
+                quests.getInt(rewardPath + ".mastery-xp", 0)
+        );
 
         if (!(plugin instanceof OrangeBloodline main)) {
             return false;
         }
 
-        if (!main.getBloodlineManager().unlock(player, bloodline)) {
+        if (!main.getBloodlineManager().unlock(
+                player,
+                rewardBloodline
+        )) {
+
             player.sendMessage(
-                    "§cCould not unlock this bloodline."
+                    "§cCould not unlock this bloodline. You may already own one."
             );
+
             return false;
+        }
+
+        if (masteryXP > 0) {
+
+            main.getBloodlineManager().addMasteryXP(
+                    player,
+                    masteryXP
+            );
         }
 
         String path = playerPath(player);
@@ -389,16 +472,24 @@ public final class QuestManager implements Listener {
         save();
 
         player.sendMessage(
-                "§6Your " + bloodline + " bloodline has been unlocked!"
+                "§6Your " + rewardBloodline.toUpperCase(Locale.ROOT)
+                        + " Bloodline has been unlocked!"
+        );
+
+        player.sendMessage(
+                "§eReward: §a" + masteryXP + " Mastery XP"
         );
 
         return true;
     }
 
     public void save() {
+
         try {
             progress.save(progressFile);
+
         } catch (IOException exception) {
+
             plugin.getLogger().severe(
                     "Failed to save quest progress: "
                             + exception.getMessage()
