@@ -3,6 +3,7 @@ package com.orangemc.bloodline;
 
 import com.orangemc.bloodline.commands.BloodlineCommand;
 import com.orangemc.bloodline.core.BloodlineManager;
+import com.orangemc.bloodline.quests.QuestItemManager;
 import com.orangemc.bloodline.quests.QuestManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -12,6 +13,7 @@ public final class OrangeBloodline extends JavaPlugin {
 
     private QuestManager questManager;
     private BloodlineManager bloodlineManager;
+    private QuestItemManager questItemManager;
 
     @Override
     public void onEnable() {
@@ -21,29 +23,26 @@ public final class OrangeBloodline extends JavaPlugin {
 
         getLogger().info("Starting OrangeBloodline...");
 
-        // Initialize managers
         bloodlineManager = new BloodlineManager(this);
+        questItemManager = new QuestItemManager(this);
         questManager = new QuestManager(this);
 
-        // Register quest events
         getServer().getPluginManager().registerEvents(
                 questManager, this
         );
 
-        // Register commands
-        if (getCommand("bloodline") != null) {
-            getCommand("bloodline").setExecutor(
-                    new BloodlineCommand(this)
-            );
-        } else {
-            getLogger().severe(
-                    "Command 'bloodline' is missing from plugin.yml!"
-            );
+        if (getCommand("bloodline") == null) {
+            getLogger().severe("Bloodline command missing from plugin.yml!");
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
 
+        getCommand("bloodline").setExecutor(
+                new BloodlineCommand(this)
+        );
+
         getLogger().info("Bloodline Manager initialized!");
+        getLogger().info("Quest Item Manager initialized!");
         getLogger().info("Quest Manager initialized!");
         getLogger().info("OrangeBloodline enabled!");
     }
@@ -63,5 +62,9 @@ public final class OrangeBloodline extends JavaPlugin {
 
     public BloodlineManager getBloodlineManager() {
         return bloodlineManager;
+    }
+
+    public QuestItemManager getQuestItemManager() {
+        return questItemManager;
     }
 }
