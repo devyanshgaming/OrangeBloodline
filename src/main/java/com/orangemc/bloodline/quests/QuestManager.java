@@ -357,6 +357,92 @@ public final class QuestManager implements Listener {
         );
     }
 
+    public void showQuestInfo(Player player) {
+
+        player.sendMessage("§6§l===== BLOODLINE QUESTS =====");
+
+        String[] questIds = {"dragon", "shadow", "thunder"};
+
+        for (String questId : questIds) {
+
+            String basePath = "quests." + questId;
+
+            if (!quests.isConfigurationSection(basePath)) {
+                continue;
+            }
+
+            String displayName = quests.getString(
+                    basePath + ".display-name",
+                    questId.toUpperCase(Locale.ROOT)
+            );
+
+            String description = quests.getString(
+                    basePath + ".description",
+                    "No description available."
+            );
+
+            String reward = quests.getString(
+                    basePath + ".reward.bloodline",
+                    questId.toUpperCase(Locale.ROOT)
+            );
+
+            int masteryXP = quests.getInt(
+                    basePath + ".reward.mastery-xp",
+                    0
+            );
+
+            player.sendMessage("");
+
+            player.sendMessage(
+                    "§6§l" + displayName.replace('&', '§')
+            );
+
+            player.sendMessage(
+                    "§7" + description.replace('&', '§')
+            );
+
+            player.sendMessage("§eObjectives:");
+
+            List<Map<?, ?>> stages = quests.getMapList(
+                    basePath + ".stages"
+            );
+
+            int objectiveNumber = 1;
+
+            for (Map<?, ?> stage : stages) {
+
+                Object stageDescription = stage.get("description");
+
+                if (stageDescription == null) {
+                    continue;
+                }
+
+                player.sendMessage(
+                        "§7" + objectiveNumber + ". §f"
+                                + String.valueOf(stageDescription)
+                                        .replace('&', '§')
+                );
+
+                objectiveNumber++;
+            }
+
+            player.sendMessage(
+                    "§eReward: §a" + reward.toUpperCase(Locale.ROOT)
+                            + " Bloodline"
+            );
+
+            player.sendMessage(
+                    "§eBonus: §a" + masteryXP + " Mastery XP"
+            );
+        }
+
+        player.sendMessage("");
+
+        player.sendMessage(
+                "§7Start a trial using §e/bloodline quest <dragon|shadow|thunder>"
+        );
+    }
+
     public void showProgress(Player player) {
 
         String questId = getActiveQuest(player);
