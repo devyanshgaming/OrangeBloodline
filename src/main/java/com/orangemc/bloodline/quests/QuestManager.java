@@ -13,9 +13,11 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 public final class QuestManager implements Listener {
 
@@ -23,6 +25,8 @@ public final class QuestManager implements Listener {
     private final YamlConfiguration quests;
     private final YamlConfiguration progress;
     private final File progressFile;
+
+    private final Map<UUID, String> pendingAbandon = new HashMap<>();
 
     public QuestManager(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -73,6 +77,8 @@ public final class QuestManager implements Listener {
             player.sendMessage("§cYou already have an active quest.");
             return false;
         }
+
+        pendingAbandon.remove(player.getUniqueId());
 
         progress.set(path + ".active-quest", questId);
         progress.set(path + ".stage", 0);
@@ -373,7 +379,65 @@ public final class QuestManager implements Listener {
         );
     }
 
-    public boolean abandonQuest(Player player) {
+    public boolean requestAbandonQuest(Player player) {
+
+        if (plugin instanceof OrangeBloodline main
+                && main.getBloodlineManager().hasBloodline(player)) {
+            player.sendMessage(
+                    "§cYou already own a permanent bloodline."
+            );
+            return false;
+        }
+
+        String activeQuest = getActiveQuest(player);
+
+        if (activeQuest == null) {
+            player.sendMessage(
+                    "§cYou don't have an active quest to abandon."
+            );
+            return false;
+        }
+
+        pendingAbandon.put(player.getUniqueId(), activeQuest);
+
+        player.sendMessage(
+                "§cAre you sure you want to abandon §e"
+                        + activeQuest + "§c?"
+        );
+
+        player.sendMessage(
+                "§eConfirm with §6/bloodline abandon confirm"
+        );
+
+        player.sendMessage(
+                "§7Your quest progress will be permanently lost."
+        );
+
+        return true;
+    }
+
+    public boolean confirmAbandonQuest(Player player) {
+
+        UUID uuid = player.getUniqueId();
+        String requestedQuest = pendingAbandon.remove(uuid);
+
+        if (requestedQuest == null) {
+            player.sendMessage(
+                    "§cYou haven't requested to abandon a quest."
+            );
+            return false;
+        }
+
+        String activeQuest = getActiveQuest(player);
+
+        if (activeQuest == null
+                || !activeQuest.equalsIgnoreCase(requestedQuest)) {
+
+            player.sendMessage(
+                    "§cYour active quest has changed. Request confirmation again."
+            );
+            return false;
+        }
 
         if (plugin instanceof OrangeBloodline main
                 && main.getBloodlineManager().hasBloodline(player)) {
@@ -386,14 +450,6 @@ public final class QuestManager implements Listener {
         }
 
         String path = playerPath(player);
-        String activeQuest = getActiveQuest(player);
-
-        if (activeQuest == null) {
-            player.sendMessage(
-                    "§cYou don't have an active quest to abandon."
-            );
-            return false;
-        }
 
         progress.set(path + ".active-quest", null);
         progress.set(path + ".stage", null);
@@ -502,6 +558,8 @@ public final class QuestManager implements Listener {
                     masteryXP
             );
         }
+
+        pendingAbandon.remove(player.getUniqueId());
 
         String path = playerPath(player);
 
