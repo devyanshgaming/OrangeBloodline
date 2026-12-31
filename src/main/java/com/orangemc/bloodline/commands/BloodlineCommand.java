@@ -2,11 +2,13 @@
 package com.orangemc.bloodline.commands;
 
 import com.orangemc.bloodline.OrangeBloodline;
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 
 public final class BloodlineCommand implements CommandExecutor {
 
@@ -23,71 +25,122 @@ public final class BloodlineCommand implements CommandExecutor {
             String label,
             String[] args
     ) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
+            sendHelp(sender);
+            return true;
+        }
+
+        if (args[0].equalsIgnoreCase("admin")) {
+            return handleAdmin(sender, args);
+        }
+
         if (!(sender instanceof Player player)) {
             sender.sendMessage("This command is for players only.");
             return true;
         }
 
-        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
-            sendHelp(player);
-            return true;
-        }
-
-        switch (args[0].toLowerCase()) {
-
-            case "quest" -> {
-                if (args.length < 2) {
-                    player.sendMessage(
-                            ChatColor.RED
-                            + "Usage: /bloodline quest <dragon|shadow|thunder|progress>"
-                    );
-                    return true;
-                }
-
-                if (args[1].equalsIgnoreCase("progress")) {
-                    plugin.getQuestManager().showProgress(player);
-                    return true;
-                }
-
-                String questId = args[1].toLowerCase();
-
-                if (!questId.equals("dragon")
-                        && !questId.equals("shadow")
-                        && !questId.equals("thunder")) {
-                    player.sendMessage(ChatColor.RED + "Unknown quest!");
-                    return true;
-                }
-
-                boolean started = plugin.getQuestManager()
-                        .startQuest(player, questId);
-
-                if (!started) {
-                    player.sendMessage(
-                            ChatColor.RED + "Could not start that quest."
-                    );
-                }
-                return true;
-            }
-
-            default -> {
+        if (args[0].equalsIgnoreCase("quest")) {
+            if (args.length < 2) {
                 player.sendMessage(
-                        ChatColor.RED
-                        + "Unknown command. Use /bloodline help"
+                        "§cUsage: /bloodline quest <dragon|shadow|thunder|progress>"
                 );
                 return true;
             }
+
+            if (args[1].equalsIgnoreCase("progress")) {
+                plugin.getQuestManager().showProgress(player);
+                return true;
+            }
+
+            String questId = args[1].toLowerCase();
+
+            if (!questId.equals("dragon")
+                    && !questId.equals("shadow")
+                    && !questId.equals("thunder")) {
+                player.sendMessage("§cUnknown quest!");
+                return true;
+            }
+
+            if (!plugin.getQuestManager().startQuest(player, questId)) {
+                player.sendMessage("§cCould not start that quest.");
+            }
+
+            return true;
         }
+
+        player.sendMessage("§cUnknown command. Use /bloodline help");
+        return true;
     }
 
-    private void sendHelp(Player player) {
-        player.sendMessage(ChatColor.GOLD + "===== OrangeBloodline =====");
-        player.sendMessage(ChatColor.YELLOW
-                + "/bloodline quest dragon");
-        player.sendMessage(ChatColor.YELLOW
-                + "/bloodline quest shadow");
-        player.sendMessage(ChatColor.YELLOW
-                + "/bloodline quest thunder");
-        player.sendMessage(ChatColor.YELLOW
-                + "/bloodline quest progress");
+    private boolean handleAdmin(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("orangebloodline.admin")) {
+            sender.sendMessage("§cYou don't have permission.");
+            return true;
+        }
+
+        if (args.length != 4
+                || !args[1].equalsIgnoreCase("giveitem")) {
+            sender.sendMessage(
+                    "§cUsage: /bloodline admin giveitem <player> <item>"
+            );
+            return true;
+        }
+
+        Player target = Bukkit.getPlayerExact(args[2]);
+
+        if (target == null) {
+            sender.sendMessage("§cThat player is not online.");
+            return true;
+        }
+
+        String itemId = switch (args[3].toLowerCase()) {
+            case "dragon_heart" -> "DRAGON_HEART";
+            case "shadow_fragment" -> "SHADOW_FRAGMENT";
+            case "storm_core" -> "STORM_CORE";
+            default -> null;
+        };
+
+        if (itemId == null) {
+            sender.sendMessage(
+                    "§cValid items: dragon_heart, shadow_fragment, storm_core"
+            );
+            return true;
+        }
+
+        ItemStack item = plugin.getQuestItemManager().createItem(itemId);
+
+        if (item == null) {
+            sender.sendMessage("§cCould not create that item.");
+            return true;
+        }
+
+        target.getInventory().addItem(item).values()
+                .forEach(remaining ->
+                        target.getWorld().dropItemNaturally(
+                                target.getLocation(), remaining
+                        )
+                );
+
+        sender.sendMessage(
+                "§aGave " + itemId + " to " + target.getName() + "."
+        );
+
+        target.sendMessage("§6You received a special quest item!");
+        return true;
+    }
+
+    private void sendHelp(CommandSender sender) {
+        sender.sendMessage(ChatColor.GOLD + "===== OrangeBloodline =====");
+        sender.sendMessage("§e/bloodline quest dragon");
+        sender.sendMessage("§e/bloodline quest shadow");
+        sender.sendMessage("§e/bloodline quest thunder");
+        sender.sendMessage("§e/bloodline quest progress");
+        sender.sendMessage("§e/bloodline help");
+
+        if (sender.hasPermission("orangebloodline.admin")) {
+            sender.sendMessage(
+                    "§c/bloodline admin giveitem <player> <item>"
+            );
+        }
     }
 }
