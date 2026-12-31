@@ -17,6 +17,7 @@ import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -71,7 +72,9 @@ public final class GuardianManager implements Listener {
         Location spawnLocation = findSafeSpawnLocation(player);
 
         if (spawnLocation == null) {
-            player.sendMessage("§cNo safe location found nearby. Move to an open area.");
+            player.sendMessage(
+                    "§cNo safe location found nearby. Move to an open area."
+            );
             return false;
         }
 
@@ -108,6 +111,7 @@ public final class GuardianManager implements Listener {
         }
 
         player.sendMessage("§aSummoned " + guardianName + "§a!");
+
         plugin.getLogger().info(
                 player.getName() + " summoned the " + id + " guardian."
         );
@@ -138,8 +142,12 @@ public final class GuardianManager implements Listener {
                     candidate.setPitch(0);
 
                     if (!candidate.getBlock().isPassable()) continue;
-                    if (!candidate.clone().add(0, 1, 0).getBlock().isPassable()) continue;
-                    if (!candidate.clone().subtract(0, 1, 0).getBlock().getType().isSolid()) continue;
+
+                    if (!candidate.clone().add(0, 1, 0)
+                            .getBlock().isPassable()) continue;
+
+                    if (!candidate.clone().subtract(0, 1, 0)
+                            .getBlock().getType().isSolid()) continue;
 
                     boolean occupied = false;
 
@@ -185,6 +193,7 @@ public final class GuardianManager implements Listener {
         );
 
         bossBar.setVisible(true);
+
         bossBars.put(entity.getUniqueId(), bossBar);
 
         updateBossBar(entity, bossBar);
@@ -222,6 +231,25 @@ public final class GuardianManager implements Listener {
                 bossBar.removePlayer(player);
             }
         }
+    }
+
+    @EventHandler
+    public void onGuardianDamage(EntityDamageEvent event) {
+
+        Entity entity = event.getEntity();
+
+        BossBar bossBar = bossBars.get(entity.getUniqueId());
+
+        if (bossBar == null) return;
+
+        if (!(entity instanceof LivingEntity livingEntity)) return;
+
+        Bukkit.getScheduler().runTask(plugin, () -> {
+
+            if (!livingEntity.isValid() || livingEntity.isDead()) return;
+
+            updateBossBar(livingEntity, bossBar);
+        });
     }
 
     @EventHandler
