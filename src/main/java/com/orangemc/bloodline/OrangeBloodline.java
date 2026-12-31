@@ -1,6 +1,7 @@
 
 package com.orangemc.bloodline;
 
+import com.orangemc.bloodline.commands.BloodlineCommand;
 import com.orangemc.bloodline.quests.QuestManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -17,15 +18,18 @@ public final class OrangeBloodline extends JavaPlugin {
 
         getLogger().info("Starting OrangeBloodline...");
 
-        saveResource("quests.yml", false);
         questManager = new QuestManager(this);
 
         getServer().getPluginManager().registerEvents(
                 questManager, this
         );
 
+        getCommand("bloodline").setExecutor(
+                new BloodlineCommand(this)
+        );
+
         getLogger().info("Quest Manager initialized!");
-        getLogger().info("OrangeBloodline enabled successfully!");
+        getLogger().info("Bloodline commands registered!");
     }
 
     @Override
