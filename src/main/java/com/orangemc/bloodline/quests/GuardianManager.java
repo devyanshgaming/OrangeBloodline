@@ -22,8 +22,10 @@ import org.bukkit.event.entity.EntityDeathEvent;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 public final class GuardianManager implements Listener {
@@ -32,12 +34,21 @@ public final class GuardianManager implements Listener {
 
     private final OrangeBloodline plugin;
     private final NamespacedKey guardianKey;
+    private final NamespacedKey spawnedAtKey;
 
     private final Map<UUID, BossBar> bossBars = new HashMap<>();
 
     public GuardianManager(OrangeBloodline plugin) {
         this.plugin = plugin;
         this.guardianKey = new NamespacedKey(plugin, "guardian_type");
+        this.spawnedAtKey = new NamespacedKey(plugin, "guardian_spawned_at");
+
+        Bukkit.getScheduler().runTaskTimer(
+                plugin,
+                this::removeExpiredGuardians,
+                20L,
+                20L
+        );
     }
 
     public boolean spawnGuardian(Player player, String questId) {
@@ -123,6 +134,12 @@ public final class GuardianManager implements Listener {
                 guardianKey,
                 PersistentDataType.STRING,
                 id
+        );
+
+        entity.getPersistentDataContainer().set(
+                spawnedAtKey,
+                PersistentDataType.LONG,
+                System.currentTimeMillis()
         );
 
         if (entity instanceof Mob mob) {
@@ -254,7 +271,9 @@ public final class GuardianManager implements Listener {
             if (player.getWorld().equals(entity.getWorld())
                     && player.getLocation().distanceSquared(
                     entity.getLocation()) <= 64 * 64) {
+
                 bossBar.addPlayer(player);
+
             } else {
                 bossBar.removePlayer(player);
             }
@@ -265,13 +284,16 @@ public final class GuardianManager implements Listener {
     public void onGuardianDamage(EntityDamageEvent event) {
 
         Entity entity = event.getEntity();
+
         BossBar bossBar = bossBars.get(entity.getUniqueId());
 
         if (bossBar == null) return;
         if (!(entity instanceof LivingEntity livingEntity)) return;
 
         Bukkit.getScheduler().runTask(plugin, () -> {
+
             if (!livingEntity.isValid() || livingEntity.isDead()) return;
+
             updateBossBar(livingEntity, bossBar);
         });
     }
@@ -313,5 +335,86 @@ public final class GuardianManager implements Listener {
                     "§6You defeated the " + guardianId + " Guardian!"
             );
         }
+    }
+
+    private void removeExpiredGuardians() {
+
+        long now = System.currentTimeMillis();
+
+        int lifetimeMinutes = Math.max(
+                1,
+                plugin.getConfig().getInt(
+                        "guardians.lifetime-minutes",
+                        15
+                )
+        );
+
+        long lifetimeMillis = lifetimeMinutes * 60_000L;
+
+        Set<UUID> foundGuardians = new HashSet<>();
+
+        for (org.bukkit.World world : Bukkit.getWorlds()) {
+            for (Entity entity : world.getEntities()) {
+
+                String guardianId = entity.getPersistentDataContainer().get(
+                        guardianKey,
+                        PersistentDataType.STRING
+                );
+
+                if (guardianId == null) continue;
+
+                UUID uuid = entity.getUniqueId();
+                foundGuardians.add(uuid);
+
+                Long spawnedAt = entity.getPersistentDataContainer().get(
+                        spawnedAtKey,
+                        PersistentDataType.LONG
+                );
+
+                // Give older guardians a fresh lifetime if they do not
+                // have a recorded spawn timestamp.
+                if (spawnedAt == null) {
+                    entity.getPersistentDataContainer().set(
+                            spawnedAtKey,
+                            PersistentDataType.LONG,
+                            now
+                    );
+                    continue;
+                }
+
+                if (now - spawnedAt >= lifetimeMillis) {
+
+                    BossBar bossBar = bossBars.remove(uuid);
+
+                    if (bossBar != null) {
+                        bossBar.removeAll();
+                    }
+
+                    entity.remove();
+
+                    plugin.getLogger().info(
+                            guardianId + " Guardian despawned after "
+                                    + lifetimeMinutes + " minutes."
+                    );
+                }
+            }
+        }
+
+        // Remove boss bars belonging to entities that are no longer
+        // available, for example after an entity has been unloaded.
+        bossBars.keySet().removeIf(uuid -> {
+            if (!foundGuardians.contains(uuid)
+                    && Bukkit.getEntity(uuid) == null) {
+                BossBar bossBar = bossBars.get(uuid);
+
+                if (bossBar != null) {
+                    bossBar.removeAll();
+                }
+
+                return true;
+            }
+
+            return false;
+        });
     }
 }
