@@ -373,6 +373,46 @@ public final class QuestManager implements Listener {
         );
     }
 
+    public boolean abandonQuest(Player player) {
+
+        if (plugin instanceof OrangeBloodline main
+                && main.getBloodlineManager().hasBloodline(player)) {
+
+            player.sendMessage(
+                    "§cYou already own a permanent bloodline."
+            );
+
+            return false;
+        }
+
+        String path = playerPath(player);
+        String activeQuest = getActiveQuest(player);
+
+        if (activeQuest == null) {
+            player.sendMessage(
+                    "§cYou don't have an active quest to abandon."
+            );
+            return false;
+        }
+
+        progress.set(path + ".active-quest", null);
+        progress.set(path + ".stage", null);
+        progress.set(path + ".amount", null);
+
+        save();
+
+        player.sendMessage(
+                "§cYour quest §e" + activeQuest
+                        + " §chas been abandoned."
+        );
+
+        player.sendMessage(
+                "§eYou can now start another bloodline quest."
+        );
+
+        return true;
+    }
+
     public boolean isOnFinalChallenge(
             Player player,
             String guardianId
