@@ -100,7 +100,7 @@ public final class QuestManager implements Listener {
 
         String type = String.valueOf(stage.get("type"));
         String requiredItem = String.valueOf(
-                stage.getOrDefault("item-id", "")
+                stage.containsKey("item-id") ? stage.get("item-id") : ""
         );
 
         if ("SPECIAL_ITEM".equalsIgnoreCase(type)) {
