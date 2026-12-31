@@ -40,40 +40,43 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
-        
         if (args[0].equalsIgnoreCase("abandon")) {
-        
+
             if (args.length == 1) {
                 plugin.getQuestManager().requestAbandonQuest(player);
                 return true;
             }
-        
+
             if (args.length == 2
                     && args[1].equalsIgnoreCase("confirm")) {
-        
+
                 plugin.getQuestManager().confirmAbandonQuest(player);
                 return true;
             }
-        
+
             player.sendMessage(
                     "§cUsage: /bloodline abandon [confirm]"
             );
-        
+
             return true;
         }
-
 
         if (args[0].equalsIgnoreCase("quest")) {
 
             if (args.length < 2) {
                 player.sendMessage(
-                        "§cUsage: /bloodline quest <dragon|shadow|thunder|progress>"
+                        "§cUsage: /bloodline quest <dragon|shadow|thunder|progress|info>"
                 );
                 return true;
             }
 
             if (args[1].equalsIgnoreCase("progress")) {
                 plugin.getQuestManager().showProgress(player);
+                return true;
+            }
+
+            if (args[1].equalsIgnoreCase("info")) {
+                plugin.getQuestManager().showQuestInfo(player);
                 return true;
             }
 
@@ -223,6 +226,7 @@ public final class BloodlineCommand implements CommandExecutor {
                 ChatColor.GOLD + "===== OrangeBloodline ====="
         );
 
+        sender.sendMessage("§e/bloodline quest info");
         sender.sendMessage("§e/bloodline quest dragon");
         sender.sendMessage("§e/bloodline quest shadow");
         sender.sendMessage("§e/bloodline quest thunder");
