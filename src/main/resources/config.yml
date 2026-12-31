@@ -40,3 +40,5 @@ guardians:
       wither-duration: 60
     thunder:
       damage: 5.0
+    lifetime-minutes: 15
+      
