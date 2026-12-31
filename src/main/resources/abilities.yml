@@ -1,0 +1,106 @@
+
+abilities:
+
+  FLAME_BURST:
+    bloodline: DRAGON
+    display-name: "&6Flame Burst"
+    description: "&7Release an explosion of fire."
+    unlock-level: 1
+    mana-cost: 25
+    cooldown: 8
+    range: 5
+    damage:
+      pve: 12.0
+      pvp: 7.0
+    effects:
+      fire-ticks: 40
+
+  DRAGON_BREATH:
+    bloodline: DRAGON
+    display-name: "&cDragon Breath"
+    description: "&7Breathe fire in front of you."
+    unlock-level: 2
+    mana-cost: 40
+    cooldown: 15
+    range: 8
+    damage:
+      pve: 18.0
+      pvp: 10.0
+    effects:
+      fire-ticks: 60
+
+  INFERNO_FORM:
+    bloodline: DRAGON
+    display-name: "&4Inferno Form"
+    description: "&7Temporarily empower yourself with fire."
+    unlock-level: 4
+    mana-cost: 60
+    cooldown: 45
+    duration: 10
+    effects:
+      strength-level: 1
+      fire-resistance: true
+
+  SHADOW_STEP:
+    bloodline: SHADOW
+    display-name: "&5Shadow Step"
+    description: "&7Teleport a short distance forward."
+    unlock-level: 1
+    mana-cost: 20
+    cooldown: 6
+    range: 8
+
+  VOID_SLASH:
+    bloodline: SHADOW
+    display-name: "&8Void Slash"
+    description: "&7Strike nearby enemies with void energy."
+    unlock-level: 2
+    mana-cost: 35
+    cooldown: 12
+    range: 4
+    damage:
+      pve: 16.0
+      pvp: 9.0
+
+  SHADOW_INVISIBILITY:
+    bloodline: SHADOW
+    display-name: "&5Shadow Invisibility"
+    description: "&7Become invisible temporarily."
+    unlock-level: 4
+    mana-cost: 50
+    cooldown: 40
+    duration: 8
+
+  LIGHTNING_STRIKE:
+    bloodline: THUNDER
+    display-name: "&bLightning Strike"
+    description: "&7Call lightning upon your target."
+    unlock-level: 1
+    mana-cost: 25
+    cooldown: 10
+    range: 12
+    damage:
+      pve: 14.0
+      pvp: 8.0
+
+  THUNDER_DASH:
+    bloodline: THUNDER
+    display-name: "&eThunder Dash"
+    description: "&7Dash forward with storm energy."
+    unlock-level: 2
+    mana-cost: 30
+    cooldown: 10
+    range: 10
+
+  CHAIN_LIGHTNING:
+    bloodline: THUNDER
+    display-name: "&bChain Lightning"
+    description: "&7Damage multiple nearby enemies."
+    unlock-level: 4
+    mana-cost: 55
+    cooldown: 25
+    range: 10
+    max-targets: 4
+    damage:
+      pve: 12.0
+      pvp: 7.0
