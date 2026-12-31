@@ -4,6 +4,8 @@ package com.orangemc.bloodline.quests;
 import com.orangemc.bloodline.OrangeBloodline;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
@@ -74,7 +76,24 @@ public final class GuardianManager implements Listener {
         );
 
         if (entity instanceof Mob mob) {
+
             mob.setRemoveWhenFarAway(false);
+
+            AttributeInstance maxHealth =
+                    mob.getAttribute(Attribute.MAX_HEALTH);
+
+            if (maxHealth != null) {
+
+                double bossHealth = switch (id) {
+                    case "DRAGON" -> 200.0;
+                    case "SHADOW" -> 160.0;
+                    case "THUNDER" -> 180.0;
+                    default -> 100.0;
+                };
+
+                maxHealth.setBaseValue(bossHealth);
+                mob.setHealth(bossHealth);
+            }
         }
 
         player.sendMessage(
