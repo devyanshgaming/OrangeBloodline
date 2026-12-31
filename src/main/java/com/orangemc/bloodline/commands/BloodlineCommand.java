@@ -40,28 +40,28 @@ public final class BloodlineCommand implements CommandExecutor {
             return true;
         }
 
+        
         if (args[0].equalsIgnoreCase("abandon")) {
-
+        
             if (args.length == 1) {
-                player.sendMessage("§cAre you sure you want to abandon your quest?");
-                player.sendMessage(
-                        "§eType §6/bloodline abandon confirm §eto continue."
-                );
+                plugin.getQuestManager().requestAbandonQuest(player);
                 return true;
             }
-
+        
             if (args.length == 2
                     && args[1].equalsIgnoreCase("confirm")) {
-
-                plugin.getQuestManager().abandonQuest(player);
+        
+                plugin.getQuestManager().confirmAbandonQuest(player);
                 return true;
             }
-
+        
             player.sendMessage(
                     "§cUsage: /bloodline abandon [confirm]"
             );
+        
             return true;
         }
+
 
         if (args[0].equalsIgnoreCase("quest")) {
 
