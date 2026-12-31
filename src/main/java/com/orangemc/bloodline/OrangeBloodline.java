@@ -54,6 +54,11 @@ public final class OrangeBloodline extends JavaPlugin {
 
     @Override
     public void onDisable() {
+
+        if (guardianManager != null) {
+            guardianManager.shutdown();
+        }
+
         getLogger().info("OrangeBloodline disabled!");
     }
 
