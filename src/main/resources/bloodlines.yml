@@ -1,0 +1,35 @@
+
+bloodlines:
+
+  DRAGON:
+    display-name: "&6Dragon Bloodline"
+    description: "&cMaster the power of fire."
+    unlock-quest: dragon
+    abilities:
+      - FLAME_BURST
+      - DRAGON_BREATH
+      - INFERNO_FORM
+    passive:
+      - FIRE_RESISTANCE
+
+  SHADOW:
+    display-name: "&5Shadow Bloodline"
+    description: "&8Master darkness and stealth."
+    unlock-quest: shadow
+    abilities:
+      - SHADOW_STEP
+      - VOID_SLASH
+      - SHADOW_INVISIBILITY
+    passive:
+      - SHADOW_RESISTANCE
+
+  THUNDER:
+    display-name: "&bThunder Bloodline"
+    description: "&eControl lightning and storms."
+    unlock-quest: thunder
+    abilities:
+      - LIGHTNING_STRIKE
+      - THUNDER_DASH
+      - CHAIN_LIGHTNING
+    passive:
+      - STORM_RESISTANCE
