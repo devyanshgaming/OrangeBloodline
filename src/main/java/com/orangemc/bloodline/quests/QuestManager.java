@@ -1,3 +1,4 @@
+import com.orangemc.bloodline.OrangeBloodline;
 
 package com.orangemc.bloodline.quests;
 
@@ -61,6 +62,59 @@ public final class QuestManager implements Listener {
         progress.set(path + ".active-quest", questId);
         progress.set(path + ".stage", 0);
         progress.set(path + ".amount", 0);
+
+public boolean completeFinalChallenge(Player player) {
+    String questId = getActiveQuest(player);
+
+    if (questId == null) {
+        return false;
+    }
+
+    Map<?, ?> stage = getCurrentStage(player);
+
+    if (stage == null
+            || !"FINAL_CHALLENGE".equalsIgnoreCase(
+                    String.valueOf(stage.get("type")))) {
+        player.sendMessage("§cYou are not at a final challenge.");
+        return false;
+    }
+
+    String bloodline = switch (questId.toLowerCase()) {
+        case "dragon" -> "DRAGON";
+        case "shadow" -> "SHADOW";
+        case "thunder" -> "THUNDER";
+        default -> null;
+    };
+
+    if (bloodline == null) {
+        return false;
+    }
+
+    OrangeBloodline mainPlugin = (OrangeBloodline) plugin;
+
+    boolean unlocked = mainPlugin.getBloodlineManager()
+            .unlock(player, bloodline);
+
+    if (!unlocked) {
+        player.sendMessage(
+                "§cYou already have a bloodline or the reward failed."
+        );
+        return false;
+    }
+
+    String path = playerPath(player);
+
+    progress.set(path + ".active-quest", null);
+    progress.set(path + ".stage", null);
+    progress.set(path + ".amount", null);
+
+    save();
+
+    player.sendMessage("§6Final challenge completed!");
+    player.sendMessage("§aYour " + bloodline + " Bloodline is unlocked!");
+
+    return true;
+}
 
         save();
 
