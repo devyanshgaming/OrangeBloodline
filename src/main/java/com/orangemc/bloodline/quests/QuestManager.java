@@ -21,6 +21,9 @@ import java.util.UUID;
 
 public final class QuestManager implements Listener {
 
+    private static final long ABANDON_COOLDOWN_MS =
+            10 * 60 * 1000L;
+
     private final JavaPlugin plugin;
     private final YamlConfiguration quests;
     private final YamlConfiguration progress;
@@ -72,6 +75,35 @@ public final class QuestManager implements Listener {
         }
 
         String path = playerPath(player);
+
+        long cooldownUntil = progress.getLong(
+                path + ".abandon-cooldown-until",
+                0L
+        );
+
+        long remaining = cooldownUntil - System.currentTimeMillis();
+
+        if (remaining > 0) {
+
+            long totalSeconds = (remaining + 999) / 1000;
+            long minutes = totalSeconds / 60;
+            long seconds = totalSeconds % 60;
+
+            player.sendMessage(
+                    "§cYou must wait §e"
+                            + minutes + "m " + seconds + "s"
+                            + " §cbefore starting another quest."
+            );
+
+            return false;
+        }
+
+        if (cooldownUntil > 0) {
+            progress.set(
+                    path + ".abandon-cooldown-until",
+                    null
+            );
+        }
 
         if (progress.contains(path + ".active-quest")) {
             player.sendMessage("§cYou already have an active quest.");
@@ -455,6 +487,11 @@ public final class QuestManager implements Listener {
         progress.set(path + ".stage", null);
         progress.set(path + ".amount", null);
 
+        progress.set(
+                path + ".abandon-cooldown-until",
+                System.currentTimeMillis() + ABANDON_COOLDOWN_MS
+        );
+
         save();
 
         player.sendMessage(
@@ -463,7 +500,7 @@ public final class QuestManager implements Listener {
         );
 
         player.sendMessage(
-                "§eYou can now start another bloodline quest."
+                "§eYou must wait 10 minutes before starting another quest."
         );
 
         return true;
