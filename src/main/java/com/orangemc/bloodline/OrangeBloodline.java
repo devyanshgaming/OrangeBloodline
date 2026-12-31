@@ -1,6 +1,7 @@
 
 package com.orangemc.bloodline;
 
+import com.orangemc.bloodline.quests.GuardianManager;
 import com.orangemc.bloodline.commands.BloodlineCommand;
 import com.orangemc.bloodline.core.BloodlineManager;
 import com.orangemc.bloodline.quests.QuestItemManager;
@@ -14,6 +15,7 @@ public final class OrangeBloodline extends JavaPlugin {
     private QuestManager questManager;
     private BloodlineManager bloodlineManager;
     private QuestItemManager questItemManager;
+    private GuardianManager guardianManager;
 
     @Override
     public void onEnable() {
@@ -26,10 +28,12 @@ public final class OrangeBloodline extends JavaPlugin {
         bloodlineManager = new BloodlineManager(this);
         questItemManager = new QuestItemManager(this);
         questManager = new QuestManager(this);
+        guardianManager = new GuardianManager(this);
 
         getServer().getPluginManager().registerEvents(
                 questManager, this
         );
+        getServer().getPluginManager().registerEvents(guardianManager, this);
 
         if (getCommand("bloodline") == null) {
             getLogger().severe("Bloodline command missing from plugin.yml!");
@@ -67,4 +71,5 @@ public final class OrangeBloodline extends JavaPlugin {
     public QuestItemManager getQuestItemManager() {
         return questItemManager;
     }
+    public GuardianManager getGuardianManager() { return guardianManager; }
 }
