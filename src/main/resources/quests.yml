@@ -1,0 +1,95 @@
+
+quests:
+
+  dragon:
+    display-name: "&6Trial of the Dragon"
+    description: "&7Prove yourself worthy of dragon fire."
+    stages:
+
+      - id: collect_blaze_powder
+        type: COLLECT
+        material: BLAZE_POWDER
+        amount: 32
+        description: "&eCollect 32 Blaze Powder"
+
+      - id: defeat_blazes
+        type: KILL
+        entity: BLAZE
+        amount: 15
+        description: "&eDefeat 15 Blazes"
+
+      - id: obtain_dragon_heart
+        type: SPECIAL_ITEM
+        item-id: DRAGON_HEART
+        amount: 1
+        description: "&eObtain the Dragon Heart"
+
+      - id: dragon_trial
+        type: FINAL_CHALLENGE
+        description: "&cComplete the Dragon Trial"
+
+    reward:
+      bloodline: DRAGON
+      mastery-xp: 100
+
+  shadow:
+    display-name: "&5Trial of Darkness"
+    description: "&7Prove your mastery over the shadows."
+    stages:
+
+      - id: collect_ender_pearls
+        type: COLLECT
+        material: ENDER_PEARL
+        amount: 32
+        description: "&eCollect 32 Ender Pearls"
+
+      - id: defeat_endermen
+        type: KILL
+        entity: ENDERMAN
+        amount: 15
+        description: "&eDefeat 15 Endermen"
+
+      - id: obtain_shadow_fragment
+        type: SPECIAL_ITEM
+        item-id: SHADOW_FRAGMENT
+        amount: 1
+        description: "&eObtain the Shadow Fragment"
+
+      - id: shadow_trial
+        type: FINAL_CHALLENGE
+        description: "&5Complete the Shadow Trial"
+
+    reward:
+      bloodline: SHADOW
+      mastery-xp: 100
+
+  thunder:
+    display-name: "&bTrial of Storms"
+    description: "&7Prove your control over lightning."
+    stages:
+
+      - id: collect_lightning_rods
+        type: COLLECT
+        material: LIGHTNING_ROD
+        amount: 16
+        description: "&eCollect 16 Lightning Rods"
+
+      - id: defeat_creepers
+        type: KILL
+        entity: CREEPER
+        amount: 20
+        description: "&eDefeat 20 Creepers"
+
+      - id: obtain_storm_core
+        type: SPECIAL_ITEM
+        item-id: STORM_CORE
+        amount: 1
+        description: "&eObtain the Storm Core"
+
+      - id: storm_trial
+        type: FINAL_CHALLENGE
+        description: "&bComplete the Storm Trial"
+
+    reward:
+      bloodline: THUNDER
+      mastery-xp: 100
