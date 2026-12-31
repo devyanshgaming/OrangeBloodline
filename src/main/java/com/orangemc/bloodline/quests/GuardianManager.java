@@ -1,3 +1,4 @@
+
 package com.orangemc.bloodline.quests;
 
 import com.orangemc.bloodline.OrangeBloodline;
@@ -7,10 +8,10 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
-import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Locale;
 
@@ -26,6 +27,10 @@ public final class GuardianManager implements Listener {
 
     public boolean spawnGuardian(Player player, String questId) {
 
+        if (player == null || questId == null) {
+            return false;
+        }
+
         String id = questId.toUpperCase(Locale.ROOT);
 
         EntityType entityType;
@@ -36,14 +41,17 @@ public final class GuardianManager implements Listener {
                 entityType = EntityType.BLAZE;
                 guardianName = "§6Dragon Guardian";
             }
+
             case "SHADOW" -> {
                 entityType = EntityType.WITHER_SKELETON;
                 guardianName = "§5Shadow Guardian";
             }
+
             case "THUNDER" -> {
                 entityType = EntityType.ELDER_GUARDIAN;
                 guardianName = "§bThunder Guardian";
             }
+
             default -> {
                 return false;
             }
@@ -51,7 +59,10 @@ public final class GuardianManager implements Listener {
 
         Location location = player.getLocation();
 
-        Entity entity = player.getWorld().spawnEntity(location, entityType);
+        Entity entity = player.getWorld().spawnEntity(
+                location,
+                entityType
+        );
 
         entity.setCustomName(guardianName);
         entity.setCustomNameVisible(true);
@@ -66,7 +77,9 @@ public final class GuardianManager implements Listener {
             mob.setRemoveWhenFarAway(false);
         }
 
-        player.sendMessage("§aYou have summoned the " + guardianName + "§a!");
+        player.sendMessage(
+                "§aYou have summoned the " + guardianName + "§a!"
+        );
 
         plugin.getLogger().info(
                 player.getName() + " summoned the " + id + " guardian."
@@ -74,8 +87,6 @@ public final class GuardianManager implements Listener {
 
         return true;
     }
-
-    // ADD THE NEW METHOD HERE — before the final class brace
 
     @EventHandler
     public void onGuardianDeath(EntityDeathEvent event) {
@@ -91,14 +102,29 @@ public final class GuardianManager implements Listener {
             return;
         }
 
-        Player killer = event.getEntity().getKiller();
+        Player killer = entity.getKiller();
 
         if (killer == null) {
             return;
         }
 
-        killer.sendMessage("§6You defeated the " + guardianId + " Guardian!");
+        if (!plugin.getQuestManager().isOnFinalChallenge(
+                killer,
+                guardianId
+        )) {
+            killer.sendMessage(
+                    "§cYou must complete the matching quest before defeating this guardian."
+            );
+            return;
+        }
 
-        plugin.getQuestManager().completeFinalChallenge(killer, guardianId);
+        boolean completed = plugin.getQuestManager()
+                .completeFinalChallenge(killer, guardianId);
+
+        if (completed) {
+            killer.sendMessage(
+                    "§6You defeated the " + guardianId + " Guardian!"
+            );
+        }
     }
 }
