@@ -5,6 +5,8 @@ import com.orangemc.bloodline.OrangeBloodline;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
+import org.bukkit.Sound;
+import org.bukkit.Particle;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -19,6 +21,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Locale;
 
 public final class GuardianAbilityManager implements Listener {
 
@@ -49,11 +52,13 @@ public final class GuardianAbilityManager implements Listener {
         long now = System.currentTimeMillis();
 
         long cooldownMs = plugin.getConfig().getLong(
-                "guardians.attacks.cooldown-seconds", 8
+                "guardians.attacks.cooldown-seconds",
+                8
         ) * 1000L;
 
         double range = plugin.getConfig().getDouble(
-                "guardians.attacks.range", 12.0
+                "guardians.attacks.range",
+                12.0
         );
 
         removeInvalidGuardians();
@@ -74,7 +79,8 @@ public final class GuardianAbilityManager implements Listener {
                 UUID guardianUUID = guardian.getUniqueId();
 
                 long lastAttack = cooldowns.getOrDefault(
-                        guardianUUID, 0L
+                        guardianUUID,
+                        0L
                 );
 
                 if (now - lastAttack < cooldownMs) continue;
@@ -85,7 +91,7 @@ public final class GuardianAbilityManager implements Listener {
 
                 cooldowns.put(guardianUUID, now);
 
-                switch (guardianId.toUpperCase()) {
+                switch (guardianId.toUpperCase(Locale.ROOT)) {
                     case "DRAGON" -> fireBurst(guardian);
                     case "SHADOW" -> shadowCurse(target);
                     case "THUNDER" -> thunderStrike(target);
@@ -116,7 +122,9 @@ public final class GuardianAbilityManager implements Listener {
         double nearestDistance = range * range;
 
         for (Entity nearby : guardian.getNearbyEntities(
-                range, range, range
+                range,
+                range,
+                range
         )) {
 
             if (!(nearby instanceof Player player)) continue;
@@ -146,6 +154,23 @@ public final class GuardianAbilityManager implements Listener {
                 false
         );
 
+        guardian.getWorld().playSound(
+                guardian.getLocation(),
+                Sound.ENTITY_BLAZE_SHOOT,
+                2.0f,
+                0.7f
+        );
+
+        guardian.getWorld().spawnParticle(
+                Particle.FLAME,
+                guardian.getLocation(),
+                50,
+                2.0,
+                1.0,
+                2.0,
+                0.1
+        );
+
         guardian.getWorld().createExplosion(
                 guardian.getLocation(),
                 power,
@@ -158,6 +183,9 @@ public final class GuardianAbilityManager implements Listener {
 
             if (nearby instanceof Player player) {
                 player.setFireTicks(60);
+                player.sendMessage(
+                        "§6The Dragon Guardian unleashed Fire Burst!"
+                );
             }
         }
     }
@@ -172,6 +200,23 @@ public final class GuardianAbilityManager implements Listener {
         int witherDuration = plugin.getConfig().getInt(
                 "guardians.attacks.shadow.wither-duration",
                 60
+        );
+
+        target.getWorld().playSound(
+                target.getLocation(),
+                Sound.ENTITY_WITHER_HURT,
+                1.5f,
+                0.8f
+        );
+
+        target.getWorld().spawnParticle(
+                Particle.PORTAL,
+                target.getLocation(),
+                60,
+                1.0,
+                1.0,
+                1.0,
+                0.2
         );
 
         target.addPotionEffect(new PotionEffect(
@@ -198,6 +243,23 @@ public final class GuardianAbilityManager implements Listener {
                 5.0
         );
 
+        target.getWorld().playSound(
+                target.getLocation(),
+                Sound.ENTITY_LIGHTNING_BOLT_THUNDER,
+                2.0f,
+                1.0f
+        );
+
+        target.getWorld().spawnParticle(
+                Particle.ELECTRIC_SPARK,
+                target.getLocation(),
+                40,
+                1.0,
+                1.0,
+                1.0,
+                0.2
+        );
+
         target.getWorld().strikeLightningEffect(
                 target.getLocation()
         );
@@ -211,7 +273,6 @@ public final class GuardianAbilityManager implements Listener {
 
     @EventHandler
     public void onGuardianDeath(EntityDeathEvent event) {
-
         cooldowns.remove(event.getEntity().getUniqueId());
     }
 }
