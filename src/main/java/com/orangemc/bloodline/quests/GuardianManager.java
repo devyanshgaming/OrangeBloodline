@@ -1,3 +1,6 @@
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDeathEvent;
 package com.orangemc.bloodline.quests;
 
 import com.orangemc.bloodline.OrangeBloodline;
@@ -11,8 +14,8 @@ import org.bukkit.persistence.PersistentDataType;
 
 import java.util.Locale;
 
-public final class GuardianManager {
-
+public final class GuardianManager implements Listener {
+    
     private final OrangeBloodline plugin;
     private final NamespacedKey guardianKey;
 
