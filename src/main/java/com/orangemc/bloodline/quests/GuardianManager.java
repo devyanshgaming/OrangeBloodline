@@ -1,6 +1,3 @@
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.entity.EntityDeathEvent;
 package com.orangemc.bloodline.quests;
 
 import com.orangemc.bloodline.OrangeBloodline;
@@ -11,11 +8,14 @@ import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
 import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityDeathEvent;
 
 import java.util.Locale;
 
 public final class GuardianManager implements Listener {
-    
+
     private final OrangeBloodline plugin;
     private final NamespacedKey guardianKey;
 
@@ -36,17 +36,14 @@ public final class GuardianManager implements Listener {
                 entityType = EntityType.BLAZE;
                 guardianName = "§6Dragon Guardian";
             }
-
             case "SHADOW" -> {
                 entityType = EntityType.WITHER_SKELETON;
                 guardianName = "§5Shadow Guardian";
             }
-
             case "THUNDER" -> {
                 entityType = EntityType.ELDER_GUARDIAN;
                 guardianName = "§bThunder Guardian";
             }
-
             default -> {
                 return false;
             }
@@ -76,5 +73,32 @@ public final class GuardianManager implements Listener {
         );
 
         return true;
+    }
+
+    // ADD THE NEW METHOD HERE — before the final class brace
+
+    @EventHandler
+    public void onGuardianDeath(EntityDeathEvent event) {
+
+        Entity entity = event.getEntity();
+
+        String guardianId = entity.getPersistentDataContainer().get(
+                guardianKey,
+                PersistentDataType.STRING
+        );
+
+        if (guardianId == null) {
+            return;
+        }
+
+        Player killer = event.getEntity().getKiller();
+
+        if (killer == null) {
+            return;
+        }
+
+        killer.sendMessage("§6You defeated the " + guardianId + " Guardian!");
+
+        plugin.getQuestManager().completeFinalChallenge(killer);
     }
 }
