@@ -1,0 +1,77 @@
+package com.orangemc.bloodline.quests;
+
+import com.orangemc.bloodline.OrangeBloodline;
+import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Mob;
+import org.bukkit.entity.Player;
+import org.bukkit.persistence.PersistentDataType;
+
+import java.util.Locale;
+
+public final class GuardianManager {
+
+    private final OrangeBloodline plugin;
+    private final NamespacedKey guardianKey;
+
+    public GuardianManager(OrangeBloodline plugin) {
+        this.plugin = plugin;
+        this.guardianKey = new NamespacedKey(plugin, "guardian_type");
+    }
+
+    public boolean spawnGuardian(Player player, String questId) {
+
+        String id = questId.toUpperCase(Locale.ROOT);
+
+        EntityType entityType;
+        String guardianName;
+
+        switch (id) {
+            case "DRAGON" -> {
+                entityType = EntityType.BLAZE;
+                guardianName = "§6Dragon Guardian";
+            }
+
+            case "SHADOW" -> {
+                entityType = EntityType.WITHER_SKELETON;
+                guardianName = "§5Shadow Guardian";
+            }
+
+            case "THUNDER" -> {
+                entityType = EntityType.ELDER_GUARDIAN;
+                guardianName = "§bThunder Guardian";
+            }
+
+            default -> {
+                return false;
+            }
+        }
+
+        Location location = player.getLocation();
+
+        Entity entity = player.getWorld().spawnEntity(location, entityType);
+
+        entity.setCustomName(guardianName);
+        entity.setCustomNameVisible(true);
+
+        entity.getPersistentDataContainer().set(
+                guardianKey,
+                PersistentDataType.STRING,
+                id
+        );
+
+        if (entity instanceof Mob mob) {
+            mob.setRemoveWhenFarAway(false);
+        }
+
+        player.sendMessage("§aYou have summoned the " + guardianName + "§a!");
+
+        plugin.getLogger().info(
+                player.getName() + " summoned the " + id + " guardian."
+        );
+
+        return true;
+    }
+}
